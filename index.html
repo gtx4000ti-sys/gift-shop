@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Магазин подарков</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background: var(--tg-theme-bg-color, #ffffff);
+            color: var(--tg-theme-text-color, #000000);
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+        }
+        
+        .gifts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+        
+        .gift-card {
+            background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+            border-radius: 12px;
+            padding: 15px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        
+        .gift-card:hover {
+            transform: translateY(-2px);
+        }
+        
+        .gift-emoji {
+            font-size: 48px;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        
+        .gift-name {
+            font-weight: 600;
+            margin-bottom: 5px;
+        }
+        
+        .gift-price {
+            color: var(--tg-theme-hint-color, #999);
+            font-size: 14px;
+        }
+        
+        .button {
+            background: var(--tg-theme-button-color, #2481cc);
+            color: var(--tg-theme-button-text-color, #ffffff);
+            border: none;
+            border-radius: 10px;
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            width: 100%;
+            margin-top: 20px;
+        }
+        
+        .gift-detail {
+            background: var(--tg-theme-secondary-bg-color, #f0f0f0);
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        
+        .gift-detail-emoji {
+            font-size: 100px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        .back-button {
+            background: none;
+            border: none;
+            color: var(--tg-theme-link-color, #2481cc);
+            font-size: 16px;
+            cursor: pointer;
+            margin-bottom: 20px;
+        }
+        
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="app">
+        <h1>🎁 Магазин подарков</h1>
+        
+        <!-- Главная страница с подарками -->
+        <div id="mainPage">
+            <div class="gifts-grid" id="giftsGrid"></div>
+        </div>
+        
+        <!-- Страница деталей подарка -->
+        <div id="detailPage" class="hidden">
+            <button class="back-button" onclick="showMainPage()">← Назад</button>
+            <div id="giftDetail"></div>
+            <button class="button" onclick="buyGift()">Купить подарок</button>
+        </div>
+    </div>
+
+    <script>
+        let tg = window.Telegram.WebApp;
+        let currentGift = null;
+        
+        // Данные о подарках
+        const gifts = [
+            {
+                id: 1,
+                name: '🎂 Торт',
+                emoji: '🎂',
+                price: 50,
+                description: 'Сладкий подарок для сладкого человека'
+            },
+            {
+                id: 2,
+                name: '💐 Цветы',
+                emoji: '💐',
+                price: 30,
+                description: 'Красивый букет цветов'
+            },
+            {
+                id: 3,
+                name: '🧸 Медвежонок',
+                emoji: '🧸',
+                price: 40,
+                description: 'Мягкий игрушечный медвежонок'
+            },
+            {
+                id: 4,
+                name: '⌚ Часы',
+                emoji: '⌚',
+                price: 100,
+                description: 'Стильные наручные часы'
+            },
+            {
+                id: 5,
+                name: '💍 Кольцо',
+                emoji: '💍',
+                price: 200,
+                description: 'Изящное серебряное кольцо'
+            },
+            {
+                id: 6,
+                name: '📱 Телефон',
+                emoji: '📱',
+                price: 500,
+                description: 'Современный смартфон'
+            }
+        ];
+
+        // Инициализация приложения
+        tg.ready();
+        tg.expand();
+
+        // Отображение главной страницы
+        function showMainPage() {
+            document.getElementById('mainPage').classList.remove('hidden');
+            document.getElementById('detailPage').classList.add('hidden');
+            renderGifts();
+        }
+
+        // Отображение деталей подарка
+        function showDetailPage(gift) {
+            currentGift = gift;
+            document.getElementById('mainPage').classList.add('hidden');
+            document.getElementById('detailPage').classList.remove('hidden');
+            
+            const detailDiv = document.getElementById('giftDetail');
+            detailDiv.innerHTML = `
+                <div class="gift-detail">
+                    <div class="gift-detail-emoji">${gift.emoji}</div>
+                    <h2>${gift.name}</h2>
+                    <p style="margin: 10px 0;">${gift.description}</p>
+                    <p style="font-size: 24px; font-weight: 600;">${gift.price} ⭐️</p>
+                </div>
+            `;
+        }
+
+        // Отрисовка списка подарков
+        function renderGifts() {
+            const grid = document.getElementById('giftsGrid');
+            grid.innerHTML = gifts.map(gift => `
+                <div class="gift-card" onclick="selectGift(${gift.id})">
+                    <div class="gift-emoji">${gift.emoji}</div>
+                    <div class="gift-name">${gift.name}</div>
+                    <div class="gift-price">${gift.price} ⭐️</div>
+                </div>
+            `).join('');
+        }
+
+        // Выбор подарка
+        function selectGift(giftId) {
+            const gift = gifts.find(g => g.id === giftId);
+            showDetailPage(gift);
+            tg.HapticFeedback.impactOccurred('light');
+        }
+
+        // Покупка подарка
+        function buyGift() {
+            if (!currentGift) return;
+            
+            // Показываем всплывающее окно подтверждения
+            tg.showPopup({
+                title: 'Подтверждение покупки',
+                message: `Купить ${currentGift.name} за ${currentGift.price} звезд?`,
+                buttons: [
+                    {id: 'confirm', type: 'default', text: 'Купить'},
+                    {id: 'cancel', type: 'cancel', text: 'Отмена'}
+                ]
+            }, function(buttonId) {
+                if (buttonId === 'confirm') {
+                    // Отправляем данные боту
+                    tg.sendData(JSON.stringify({
+                        action: 'buy',
+                        giftId: currentGift.id,
+                        giftName: currentGift.name,
+                        price: currentGift.price
+                    }));
+                    
+                    tg.HapticFeedback.notificationOccurred('success');
+                    
+                    tg.showAlert(`✅ Подарок "${currentGift.name}" куплен!`);
+                    
+                    showMainPage();
+                }
+            });
+        }
+
+        // Инициализация
+        renderGifts();
+
+        // Обработка данных из бота
+        tg.onEvent('popupClosed', function() {
+            console.log('Popup closed');
+        });
+    </script>
+</body>
+</html>
